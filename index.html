@@ -1,0 +1,1326 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>AVL Tree Visualizer</title>
+  <style>
+    :root{
+      /* Warm brown / reddish palette */
+      --bg0:#140b08;   /* espresso */
+      --bg1:#23100c;   /* cocoa */
+      --bg2:#2a1410;   /* roasted */
+
+      --card: rgba(255,255,255,.06);
+      --card2: rgba(255,255,255,.09);
+      --stroke: rgba(255,255,255,.14);
+      --text: rgba(255,255,255,.92);
+      --muted: rgba(255,255,255,.66);
+
+      --shadow: 0 18px 55px rgba(0,0,0,.60);
+      --r: 18px;
+
+      /* accents */
+      --accent: #c2410c;   /* rust */
+      --accent2:#9f1239;   /* wine */
+      --good:   #f97316;   /* orange */
+      --warn:   #fb7185;   /* rose */
+      --soft:   #f5cba7;   /* warm tan */
+
+      /* highlight colors */
+      --visited:   #fbbf24; /* amber */
+      --unbalanced:#fb7185; /* red */
+      --rotation:  #f97316; /* orange */
+      --search:    #fda4af; /* pink */
+
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono","Courier New", monospace;
+    }
+
+    *{ box-sizing:border-box; }
+    html,body{ height:100%; }
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial;
+      color:var(--text);
+      background:
+        radial-gradient(1000px 650px at 18% 18%, rgba(244,63,94,.12), transparent 60%),
+        radial-gradient(900px 650px at 82% 22%, rgba(194,65,12,.16), transparent 55%),
+        radial-gradient(900px 700px at 55% 92%, rgba(159,18,57,.14), transparent 58%),
+        linear-gradient(180deg, var(--bg0), var(--bg1) 55%, var(--bg2));
+      overflow-x:hidden;
+    }
+
+    header{
+      position:sticky; top:0; z-index:10;
+      border-bottom: 1px solid var(--stroke);
+      background: rgba(0,0,0,.22);
+      backdrop-filter: blur(12px);
+    }
+    .top{
+      max-width: 1400px;
+      margin:0 auto;
+      padding: 14px 16px;
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:12px;
+      flex-wrap:wrap;
+    }
+    .brand{
+      display:flex; align-items:center; gap:12px;
+      min-width: 280px;
+    }
+    .logo{
+      width:46px; height:46px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, rgba(194,65,12,.95), rgba(159,18,57,.75));
+      box-shadow: var(--shadow);
+      display:grid; place-items:center;
+      font-weight: 900;
+      letter-spacing: .8px;
+    }
+    .brand h1{ margin:0; font-size:16px; }
+    .brand p{ margin:2px 0 0 0; font-size:12px; color:var(--muted); }
+
+    .hud{
+      display:flex; gap:10px; flex-wrap:wrap; align-items:center; justify-content:flex-end;
+    }
+    .chip{
+      font-size:12px;
+      border: 1px solid var(--stroke);
+      background: rgba(255,255,255,.06);
+      padding: 8px 10px;
+      border-radius: 999px;
+      white-space:nowrap;
+    }
+    .chip strong{ font-family: var(--mono); font-weight: 900; }
+
+    main{
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 14px;
+      display:grid;
+      grid-template-columns: 360px 1fr 360px;
+      gap: 14px;
+      align-items:stretch;
+    }
+
+    .card{
+      background: linear-gradient(180deg, rgba(255,255,255,.09), rgba(255,255,255,.05));
+      border: 1px solid var(--stroke);
+      border-radius: var(--r);
+      box-shadow: var(--shadow);
+      overflow:hidden;
+      min-height: 100px;
+    }
+    .head{
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--stroke);
+      background: rgba(255,255,255,.03);
+      display:flex;
+      justify-content:space-between;
+      align-items:flex-end;
+      gap:10px;
+      flex-wrap:wrap;
+    }
+    .head h2{
+      margin:0;
+      font-size:12px;
+      letter-spacing:.35px;
+      text-transform: uppercase;
+      color: rgba(255,255,255,.88);
+    }
+    .head .sub{
+      font-size:12px;
+      color: var(--muted);
+    }
+    .body{ padding: 14px; }
+
+    /* left controls */
+    .inputRow{ display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+    label{ font-size:12px; color: var(--muted); width:70px; }
+    input[type="text"]{
+      flex:1;
+      min-width: 200px;
+      padding: 12px 12px;
+      border-radius: 14px;
+      border:1px solid var(--stroke);
+      background: rgba(0,0,0,.18);
+      color:var(--text);
+      outline:none;
+    }
+    input[type="text"]:focus{
+      border-color: rgba(194,65,12,.60);
+      box-shadow: 0 0 0 3px rgba(194,65,12,.16);
+    }
+
+    .tiles{
+      margin-top: 12px;
+      display:grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+    .tile{
+      border:1px solid var(--stroke);
+      background: rgba(255,255,255,.06);
+      border-radius: 16px;
+      padding: 12px;
+      cursor:pointer;
+      transition: transform .08s ease, background .16s ease, border-color .16s ease;
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:10px;
+      user-select:none;
+    }
+    .tile:hover{ transform: translateY(-1px); background: rgba(255,255,255,.085); }
+    .tile:active{ transform: translateY(0); }
+    .tile .t{ display:flex; flex-direction:column; gap:2px; }
+    .tile .t b{ font-size:13px; }
+    .tile .t span{ font-size:12px; color: var(--muted); }
+    .key{
+      font-family: var(--mono);
+      font-size: 12px;
+      border-radius: 999px;
+      padding: 7px 10px;
+      border:1px solid rgba(255,255,255,.16);
+      background: rgba(0,0,0,.14);
+      white-space:nowrap;
+    }
+    .tile.insert{ border-color: rgba(249,115,22,.45); }
+    .tile.delete{ border-color: rgba(251,113,133,.45); }
+    .tile.search{ border-color: rgba(253,164,175,.40); }
+
+    .msg{
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 16px;
+      border: 1px dashed rgba(255,255,255,.18);
+      background: rgba(0,0,0,.14);
+      font-size:12px;
+      color: rgba(255,255,255,.86);
+      min-height: 48px;
+    }
+    .msg.bad{
+      border-color: rgba(251,113,133,.55);
+      background: rgba(251,113,133,.10);
+      color: rgba(255,255,255,.92);
+    }
+    .divider{ height:1px; background: var(--stroke); margin: 14px 0; }
+
+    .controlsGrid{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .btn{
+      border:1px solid var(--stroke);
+      background: rgba(255,255,255,.06);
+      color:var(--text);
+      padding: 11px 12px;
+      border-radius: 14px;
+      cursor:pointer;
+      user-select:none;
+      transition: transform .08s ease, background .16s ease;
+      font-weight: 800;
+      font-size: 13px;
+      box-shadow: 0 10px 24px rgba(0,0,0,.22);
+    }
+    .btn:hover{ transform: translateY(-1px); background: rgba(255,255,255,.085); }
+    .btn:active{ transform: translateY(0); }
+    .btn:disabled{ opacity:.55; cursor:not-allowed; transform:none!important; }
+    .btn.primary{ border-color: rgba(194,65,12,.50); background: rgba(194,65,12,.12); }
+    .btn.good{ border-color: rgba(249,115,22,.50); background: rgba(249,115,22,.12); }
+    .btn.warn{ border-color: rgba(251,113,133,.50); background: rgba(251,113,133,.12); }
+
+    .row{ margin-top: 10px; display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+    input[type="range"]{ flex:1; min-width: 180px; }
+    .mini{ font-size:12px; color: var(--muted); }
+    .toggle{
+      display:flex; align-items:center; gap:8px;
+      font-size:12px; color: var(--muted);
+      user-select:none;
+    }
+    .toggle input{ transform: translateY(1px); }
+
+    /* center stage */
+    .stageTop{
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--stroke);
+      background: rgba(255,255,255,.03);
+      display:flex;
+      justify-content:space-between;
+      align-items:flex-start;
+      gap: 10px;
+      flex-wrap:wrap;
+    }
+    .stageTop h2{ margin:0; font-size:12px; letter-spacing:.35px; text-transform: uppercase; }
+    .stageTop p{ margin:4px 0 0 0; font-size:12px; color: var(--muted); max-width: 900px; }
+
+    .legend{
+      display:flex; gap:10px; flex-wrap:wrap;
+      font-size:12px; color: var(--muted);
+      align-items:center;
+      justify-content:flex-end;
+    }
+    .dot{
+      width:10px; height:10px;
+      border-radius:999px;
+      border:1px solid rgba(255,255,255,.18);
+      display:inline-block;
+      margin-right:6px;
+    }
+    .dV{ background: var(--visited); }
+    .dU{ background: var(--unbalanced); }
+    .dR{ background: var(--rotation); }
+    .dS{ background: var(--search); }
+
+    .canvas{
+      height: 560px;
+      background: rgba(0,0,0,.14);
+      position:relative;
+      overflow:hidden;
+    }
+    svg{ width:100%; height:100%; display:block; }
+    .empty{
+      position:absolute; inset:0;
+      display:grid; place-items:center;
+      pointer-events:none;
+      color: rgba(255,255,255,.68);
+      font-size:14px;
+    }
+
+    .floatingHud{
+      position:absolute;
+      right: 14px;
+      top: 14px;
+      display:flex;
+      flex-direction:column;
+      gap:8px;
+      max-width: 420px;
+      pointer-events:none;
+    }
+    .hudCard{
+      pointer-events:none;
+      padding: 10px 12px;
+      border-radius: 16px;
+      border:1px solid rgba(255,255,255,.14);
+      background: rgba(0,0,0,.45);
+      backdrop-filter: blur(10px);
+      box-shadow: 0 18px 55px rgba(0,0,0,.55);
+      font-size: 12px;
+      color: rgba(255,255,255,.90);
+      overflow:hidden;
+      text-overflow:ellipsis;
+      white-space:nowrap;
+    }
+
+    .timeline{
+      border-top: 1px solid var(--stroke);
+      padding: 12px 14px;
+      background: rgba(255,255,255,.03);
+      display:flex;
+      gap:10px;
+      align-items:center;
+      flex-wrap:wrap;
+    }
+    .kbd{
+      font-family: var(--mono);
+      font-size: 12px;
+      padding: 6px 8px;
+      border-radius: 12px;
+      border:1px solid rgba(255,255,255,.14);
+      background: rgba(255,255,255,.05);
+      color: rgba(255,255,255,.86);
+    }
+    #seek{ flex:1; min-width: 240px; }
+
+    /* right story */
+    .storyList{
+      max-height: 380px;
+      overflow:auto;
+      padding: 14px;
+      border-bottom: 1px solid var(--stroke);
+      background: rgba(0,0,0,.10);
+    }
+    .step{
+      font-size: 12px;
+      line-height:1.4;
+      padding: 10px 10px;
+      border-radius: 16px;
+      border:1px solid rgba(255,255,255,.12);
+      background: rgba(255,255,255,.04);
+      cursor:pointer;
+      margin-bottom: 10px;
+      transition: background .15s ease, border-color .15s ease, transform .08s ease;
+    }
+    .step:hover{ background: rgba(255,255,255,.06); transform: translateY(-1px); }
+    .step.active{
+      border-color: rgba(194,65,12,.65);
+      background: rgba(194,65,12,.12);
+    }
+
+    .inspector{
+      padding: 14px;
+      display:grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+    .stat{
+      padding: 10px 12px;
+      border-radius: 16px;
+      border:1px solid rgba(255,255,255,.14);
+      background: rgba(255,255,255,.04);
+    }
+    .stat .k{ font-size:12px; color: var(--muted); }
+    .stat .v{ margin-top:4px; font-family: var(--mono); font-weight: 900; font-size: 13px; }
+    .okYes{ color: rgba(249,115,22,.95); }
+    .okNo{ color: rgba(251,113,133,.95); }
+
+    details{
+      border-top: 1px solid var(--stroke);
+      padding: 12px 14px;
+      background: rgba(255,255,255,.03);
+    }
+    details summary{
+      cursor:pointer;
+      font-weight: 900;
+      font-size: 12px;
+      letter-spacing:.35px;
+      text-transform: uppercase;
+      color: rgba(255,255,255,.88);
+      list-style:none;
+    }
+    details summary::-webkit-details-marker{ display:none; }
+    .learn{
+      margin-top: 10px;
+      font-size: 12px;
+      color: rgba(255,255,255,.86);
+      line-height: 1.55;
+    }
+    .learn .mono{ font-family: var(--mono); color: rgba(255,255,255,.92); }
+    .learn ul{ margin: 8px 0 0 18px; }
+    .learn li{ margin: 6px 0; }
+
+    /* SVG styling */
+    .edgeLine{ stroke: rgba(255,255,255,.22); stroke-width: 2.2; }
+    .nodeCircle{ filter: drop-shadow(0 16px 22px rgba(0,0,0,.45)); }
+    .nodeText{
+      fill: rgba(255,255,255,.94);
+      font-weight: 900;
+      font-size: 15px;
+      text-anchor: middle;
+      dominant-baseline: middle;
+    }
+    .nodeSub{
+      fill: rgba(255,255,255,.74);
+      font-size: 11px;
+      text-anchor: middle;
+    }
+    .badgeText{
+      fill: rgba(0,0,0,.82);
+      font-weight: 900;
+      font-size: 10.5px;
+      text-anchor: middle;
+      dominant-baseline: middle;
+    }
+    .badgeCircle{
+      stroke: rgba(255,255,255,.22);
+      stroke-width: 1;
+    }
+
+    @media (max-width: 1180px){
+      main{ grid-template-columns: 1fr; }
+      .canvas{ height: min(64vh, 640px); }
+    }
+  </style>
+</head>
+
+<body>
+<header>
+  <div class="top">
+    <div class="brand">
+      <div class="logo">AVL</div>
+      <div>
+        <h1>AVL Visualizer</h1>
+        <p>Step-by-step balancing • animated rotations • timeline & replay</p>
+      </div>
+    </div>
+    <div class="hud">
+      <div class="chip" id="stepChip">Step <strong>0</strong> / <strong>0</strong></div>
+      <div class="chip" id="opChip">No operation</div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- LEFT -->
+  <section class="card">
+    <div class="head">
+      <h2>Command Palette</h2>
+      <div class="sub">Enter = insert • Delete = delete • / = search</div>
+    </div>
+    <div class="body">
+      <div class="inputRow">
+        <label for="val">Value</label>
+        <input id="val" type="text" inputmode="numeric" placeholder="e.g. 30"/>
+      </div>
+
+      <div class="tiles">
+        <div class="tile insert" id="insertTile">
+          <div class="t"><b>Insert</b><span>Add value + rebalance</span></div>
+          <span class="key">Enter</span>
+        </div>
+        <div class="tile delete" id="deleteTile">
+          <div class="t"><b>Delete</b><span>Remove value + rebalance</span></div>
+          <span class="key">Del</span>
+        </div>
+        <div class="tile search" id="searchTile">
+          <div class="t"><b>Search</b><span>Highlight visited path</span></div>
+          <span class="key">/</span>
+        </div>
+      </div>
+
+      <div class="msg" id="err" aria-live="polite">Ready.</div>
+
+      <div class="divider"></div>
+
+      <div class="head" style="padding:0;border:none;background:transparent;">
+        <h2>Playback</h2>
+        <div class="sub">Prev/Next or Play</div>
+      </div>
+
+      <div class="controlsGrid" style="margin-top:10px;">
+        <button class="btn" id="prev">◀ Prev</button>
+        <button class="btn" id="next">Next ▶</button>
+        <button class="btn good" id="play">Play</button>
+        <button class="btn" id="pause" disabled>Pause</button>
+        <button class="btn primary" id="clearSearch">Clear Search</button>
+        <button class="btn warn" id="reset">Reset</button>
+      </div>
+
+      <div class="row">
+        <div class="mini" style="width:70px;">Speed</div>
+        <input id="speed" type="range" min="0.25" max="2.5" step="0.05" value="1.35"/>
+        <div class="mini" id="speedTxt">1.35×</div>
+      </div>
+
+      <div class="row">
+        <label class="toggle">
+          <input id="labels" type="checkbox" checked />
+          Show labels (height & BF)
+        </label>
+      </div>
+    </div>
+  </section>
+
+  <!-- CENTER -->
+  <section class="card">
+    <div class="stageTop">
+      <div>
+        <h2>Tree Stage</h2>
+        <p id="status">Insert values to build an AVL tree. Each step checks balance and performs rotations when needed.</p>
+      </div>
+      <div class="legend">
+        <span><span class="dot dV"></span>Visited</span>
+        <span><span class="dot dU"></span>Unbalanced</span>
+        <span><span class="dot dR"></span>Rotation</span>
+        <span><span class="dot dS"></span>Search</span>
+      </div>
+    </div>
+
+    <div class="canvas">
+      <svg id="svg" viewBox="0 0 1000 560" preserveAspectRatio="xMidYMid meet"></svg>
+      <div class="empty" id="empty">No tree yet — try 30, 20, 10 (LL) or 10, 20, 30 (RR)</div>
+
+      <div class="floatingHud">
+        <div class="hudCard" id="msgHud">—</div>
+        <div class="hudCard">Keys: ←/→ steps • Space play/pause</div>
+      </div>
+    </div>
+
+    <div class="timeline">
+      <span class="kbd" id="seekTxt">0 / 0</span>
+      <input id="seek" type="range" min="0" max="0" step="1" value="0" disabled />
+      <span class="kbd" id="hintTxt">Timeline</span>
+    </div>
+  </section>
+
+  <!-- RIGHT -->
+  <section class="card">
+    <div class="head">
+      <h2>Story</h2>
+      <div class="sub">Click a step to jump</div>
+    </div>
+
+    <div class="storyList" id="log"></div>
+
+    <div class="inspector">
+      <div class="stat">
+        <div class="k">Focused node (visited)</div>
+        <div class="v" id="inspNode">—</div>
+      </div>
+      <div class="stat">
+        <div class="k">Height</div>
+        <div class="v" id="inspH">—</div>
+      </div>
+      <div class="stat">
+        <div class="k">Balance Factor</div>
+        <div class="v" id="inspBF">—</div>
+      </div>
+      <div class="stat">
+        <div class="k">Balanced?</div>
+        <div class="v" id="inspOk">—</div>
+      </div>
+      <div class="stat">
+        <div class="k">Rotation nodes</div>
+        <div class="v" id="inspRot">—</div>
+      </div>
+    </div>
+
+    <details>
+      <summary>What is AVL? + Rotation cheat sheet</summary>
+      <div class="learn">
+        AVL is a self-balancing BST. Each node stores <span class="mono">height</span>.
+        BF = <span class="mono">height(left) − height(right)</span>.
+        Balanced means BF ∈ <span class="mono">{−1,0,1}</span>.
+        <ul>
+          <li><b>LL</b> → Right rotation</li>
+          <li><b>RR</b> → Left rotation</li>
+          <li><b>LR</b> → Left on child, then Right</li>
+          <li><b>RL</b> → Right on child, then Left</li>
+        </ul>
+      </div>
+    </details>
+  </section>
+</main>
+
+<script>
+/* ===========================================================
+   AVL TREE + STEP RECORDER (correct & stable)
+   =========================================================== */
+class AVLNode{
+  constructor(v){ this.value=v; this.left=null; this.right=null; this.height=1; }
+}
+class AVLTree{
+  constructor(){ this.root=null; }
+  h(n){ return n ? n.height : 0; }
+  bf(n){ return n ? this.h(n.left)-this.h(n.right) : 0; }
+  update(n){ n.height = 1 + Math.max(this.h(n.left), this.h(n.right)); return n; }
+
+  rotateRight(y){
+    const x=y.left, t2=x.right;
+    x.right=y; y.left=t2;
+    this.update(y); this.update(x);
+    return x;
+  }
+  rotateLeft(x){
+    const y=x.right, t2=y.left;
+    y.left=x; x.right=t2;
+    this.update(x); this.update(y);
+    return y;
+  }
+
+  serialize(node=this.root){
+    if(!node) return null;
+    return { v:node.value, h:node.height, l:this.serialize(node.left), r:this.serialize(node.right) };
+  }
+  contains(value){
+    let cur=this.root;
+    while(cur){
+      if(value===cur.value) return true;
+      cur = value < cur.value ? cur.left : cur.right;
+    }
+    return false;
+  }
+
+  step({tree, visited=[], unbalanced=[], rotation=[], search=[], message="", meta={}}){
+    return { tree, highlights:{visited, unbalanced, rotation, search}, message, meta };
+  }
+
+  genInsert(value){
+    const steps=[], meta={op:"insert", value};
+    if(this.contains(value)){
+      steps.push(this.step({tree:this.serialize(), message:`Duplicate policy: ${value} already exists. No changes made.`, meta}));
+      return steps;
+    }
+    steps.push(this.step({tree:this.serialize(), message:`Insert ${value}: BST insert then rebalance (unwind).`, meta}));
+    this.root = this._insert(this.root, value, steps, meta);
+    steps.push(this.step({tree:this.serialize(), message:`Insertion complete. Tree is AVL-balanced.`, meta}));
+    return steps;
+  }
+
+  genDelete(value){
+    const steps=[], meta={op:"delete", value};
+    if(!this.contains(value)){
+      steps.push(this.step({tree:this.serialize(), message:`${value} not found. No changes made.`, meta}));
+      return steps;
+    }
+    steps.push(this.step({tree:this.serialize(), message:`Delete ${value}: BST delete then rebalance (unwind).`, meta}));
+    this.root = this._delete(this.root, value, steps, meta);
+    steps.push(this.step({tree:this.serialize(), message:`Deletion complete. Tree is AVL-balanced.`, meta}));
+    return steps;
+  }
+
+  genSearch(value){
+    const steps=[], meta={op:"search", value};
+    steps.push(this.step({tree:this.serialize(), message:`Search for ${value}: visit nodes along BST path.`, meta}));
+    let cur=this.root;
+    while(cur){
+      steps.push(this.step({tree:this.serialize(), visited:[cur.value], message:`Visited ${cur.value}.`, meta}));
+      if(value===cur.value){
+        steps.push(this.step({tree:this.serialize(), visited:[cur.value], search:[cur.value], message:`Found ${value}!`, meta}));
+        return steps;
+      }
+      cur = value < cur.value ? cur.left : cur.right;
+    }
+    steps.push(this.step({tree:this.serialize(), message:`${value} is not in the tree.`, meta}));
+    return steps;
+  }
+
+  _insert(node, value, steps, meta){
+    if(!node){
+      steps.push(this.step({tree:this.serialize(), message:`Create new leaf ${value}.`, meta}));
+      return new AVLNode(value);
+    }
+
+    steps.push(this.step({
+      tree:this.serialize(),
+      visited:[node.value],
+      message:`BST insert: at ${node.value} → go ${value < node.value ? "left" : "right"}.`,
+      meta
+    }));
+
+    if(value < node.value) node.left = this._insert(node.left, value, steps, meta);
+    else node.right = this._insert(node.right, value, steps, meta);
+
+    node = this.update(node);
+    steps.push(this.step({tree:this.serialize(), visited:[node.value], message:this._checkMsg(node), meta}));
+
+    const b=this.bf(node);
+    if(b>1 || b<-1){
+      const {type, nodes, msg} = this._caseInsert(node, value);
+      steps.push(this.step({tree:this.serialize(), visited:[node.value], unbalanced:[node.value], rotation:nodes, message:msg, meta}));
+      node = this._applyRotation(node, type, steps, meta);
+      steps.push(this.step({tree:this.serialize(), rotation:nodes, message:`After ${type} rotation, subtree is balanced again.`, meta}));
+    }
+    return node;
+  }
+
+  _delete(node, value, steps, meta){
+    if(!node) return node;
+
+    steps.push(this.step({tree:this.serialize(), visited:[node.value], message:`BST delete: at ${node.value}.`, meta}));
+
+    if(value < node.value){
+      node.left = this._delete(node.left, value, steps, meta);
+    } else if(value > node.value){
+      node.right = this._delete(node.right, value, steps, meta);
+    } else {
+      steps.push(this.step({tree:this.serialize(), visited:[node.value], message:`Found ${value}. Deleting…`, meta}));
+
+      if(!node.left || !node.right){
+        const child = node.left ? node.left : node.right;
+        if(!child){
+          steps.push(this.step({tree:this.serialize(), message:`${value} was a leaf. Remove it.`, meta}));
+          node = null;
+        } else {
+          steps.push(this.step({tree:this.serialize(), message:`${value} had one child. Replace with ${child.value}.`, meta}));
+          node = child;
+        }
+      } else {
+        const succ = this._min(node.right);
+        steps.push(this.step({tree:this.serialize(), visited:[node.value, succ.value], message:`2 children: use successor ${succ.value}.`, meta}));
+        node.value = succ.value;
+        node.right = this._delete(node.right, succ.value, steps, meta);
+      }
+    }
+
+    if(!node) return node;
+
+    node = this.update(node);
+    steps.push(this.step({tree:this.serialize(), visited:[node.value], message:this._checkMsg(node), meta}));
+
+    const b=this.bf(node);
+    if(b>1 || b<-1){
+      const type = this._caseDelete(node);
+      const nodes = this._rotNodes(node, type);
+      steps.push(this.step({
+        tree:this.serialize(),
+        visited:[node.value],
+        unbalanced:[node.value],
+        rotation:nodes,
+        message:`Unbalanced at node ${node.value} (BF=${b}). Performing ${type} rotation…`,
+        meta
+      }));
+      node = this._applyRotation(node, type, steps, meta);
+      steps.push(this.step({tree:this.serialize(), rotation:nodes, message:`After ${type} rotation, subtree is balanced again.`, meta}));
+    }
+    return node;
+  }
+
+  _min(n){ while(n.left) n=n.left; return n; }
+
+  _checkMsg(node){
+    const bf=this.bf(node);
+    const ok=(bf>=-1 && bf<=1);
+    return `Check ${node.value}: height=${node.height}, BF=${bf} → ${ok ? "balanced ✅" : "unbalanced ⚠️"}`;
+  }
+
+  _caseInsert(node, inserted){
+    const b=this.bf(node);
+    if(b>1 && inserted < node.left.value){
+      return {type:"LL", nodes:[node.value, node.left.value], msg:`Unbalanced at node ${node.value} (BF=${b}). Performing LL (Right rotation)…`};
+    }
+    if(b<-1 && inserted > node.right.value){
+      return {type:"RR", nodes:[node.value, node.right.value], msg:`Unbalanced at node ${node.value} (BF=${b}). Performing RR (Left rotation)…`};
+    }
+    if(b>1 && inserted > node.left.value){
+      return {type:"LR", nodes:[node.value, node.left.value, node.left?.right?.value].filter(Boolean), msg:`Unbalanced at node ${node.value} (BF=${b}). Performing LR (Left then Right)…`};
+    }
+    if(b<-1 && inserted < node.right.value){
+      return {type:"RL", nodes:[node.value, node.right.value, node.right?.left?.value].filter(Boolean), msg:`Unbalanced at node ${node.value} (BF=${b}). Performing RL (Right then Left)…`};
+    }
+    return {type:"?", nodes:[node.value], msg:`Unbalanced at node ${node.value}.`};
+  }
+
+  _caseDelete(node){
+    const b=this.bf(node);
+    if(b>1){
+      const cb=this.bf(node.left);
+      return cb>=0 ? "LL" : "LR";
+    }
+    if(b<-1){
+      const cb=this.bf(node.right);
+      return cb<=0 ? "RR" : "RL";
+    }
+    return "?";
+  }
+
+  _rotNodes(node, type){
+    if(type==="LL") return [node.value, node.left?.value].filter(Boolean);
+    if(type==="RR") return [node.value, node.right?.value].filter(Boolean);
+    if(type==="LR") return [node.value, node.left?.value, node.left?.right?.value].filter(Boolean);
+    if(type==="RL") return [node.value, node.right?.value, node.right?.left?.value].filter(Boolean);
+    return [node.value];
+  }
+
+  _applyRotation(node, type, steps, meta){
+    const nodes=this._rotNodes(node, type);
+    steps.push(this.step({tree:this.serialize(), rotation:nodes, message:`Animating ${type} rotation…`, meta}));
+
+    if(type==="LL"){ node=this.rotateRight(node); }
+    else if(type==="RR"){ node=this.rotateLeft(node); }
+    else if(type==="LR"){ node.left=this.rotateLeft(node.left); node=this.rotateRight(node); }
+    else if(type==="RL"){ node.right=this.rotateRight(node.right); node=this.rotateLeft(node); }
+
+    steps.push(this.step({tree:this.serialize(), rotation:nodes, message:`Rotation finished. Heights updated.`, meta}));
+    return node;
+  }
+}
+
+/* ===========================================================
+   SVG RENDERER (smooth transition)
+   =========================================================== */
+const SVG_NS="http://www.w3.org/2000/svg";
+const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+const svgEl=(name,attrs={})=>{
+  const e=document.createElementNS(SVG_NS,name);
+  for(const [k,v] of Object.entries(attrs)) e.setAttribute(k,String(v));
+  return e;
+};
+
+class Renderer{
+  constructor(svg){
+    this.svg=svg;
+    this.duration=520;
+    this.showLabels=true;
+    this.currentPos=new Map();
+    this.viewW=1000;
+    this.viewH=560;
+    this.nodeR=22;
+    this._raf=null;
+  }
+  setSpeed(mult){ this.duration = clamp(520/mult,160,1400); }
+  setLabels(on){ this.showLabels = on; }
+  clear(){ this.svg.innerHTML=""; this.currentPos.clear(); }
+
+  render(step){
+    const tree = step?.tree ?? null;
+    const highlights = step?.highlights ?? {visited:[],unbalanced:[],rotation:[],search:[]};
+    if(!tree){ this.clear(); return; }
+    const layout=this.layout(tree);
+    this.tween(layout, highlights);
+  }
+
+  layout(tree){
+    const depth=new Map();
+    const setDepth=(n,d)=>{
+      if(!n) return;
+      depth.set(n.v,d);
+      setDepth(n.l,d+1);
+      setDepth(n.r,d+1);
+    };
+    setDepth(tree,0);
+
+    const edges=[], nodes=[];
+    let idx=0;
+    const inorder=(n)=>{
+      if(!n) return;
+      inorder(n.l);
+      nodes.push({v:n.v,h:n.h,d:depth.get(n.v)||0,slot:idx++});
+      if(n.l) edges.push([n.v,n.l.v]);
+      if(n.r) edges.push([n.v,n.r.v]);
+      inorder(n.r);
+    };
+    inorder(tree);
+
+    const count=nodes.length;
+    const maxD=nodes.reduce((m,x)=>Math.max(m,x.d),0);
+
+    const padX=70, padTop=70, padBottom=70;
+    const usableW=this.viewW-padX*2;
+    const stepX = count>1 ? usableW/(count-1) : 0;
+    const usableH=this.viewH-padTop-padBottom;
+    const levelGap = maxD>0 ? Math.min(94, usableH/maxD) : 0;
+
+    const pos=new Map();
+    for(const n of nodes){
+      pos.set(n.v,{x:padX+n.slot*stepX,y:padTop+n.d*levelGap});
+    }
+
+    const heightMap=new Map();
+    const childMap=new Map();
+    const walk=(n)=>{
+      if(!n) return;
+      heightMap.set(n.v,n.h);
+      childMap.set(n.v,{l:n.l?.v??null, r:n.r?.v??null});
+      walk(n.l); walk(n.r);
+    };
+    walk(tree);
+
+    const bfMap=new Map();
+    for(const [v,ch] of childMap.entries()){
+      const lh = ch.l ? (heightMap.get(ch.l)||0) : 0;
+      const rh = ch.r ? (heightMap.get(ch.r)||0) : 0;
+      bfMap.set(v, lh-rh);
+    }
+    return {pos, edges, bfMap, heightMap};
+  }
+
+  tween(layout, highlights){
+    if(this._raf) cancelAnimationFrame(this._raf);
+
+    const start=performance.now();
+    const duration=this.duration;
+
+    for(const [v,tp] of layout.pos.entries()){
+      if(!this.currentPos.has(v)){
+        this.currentPos.set(v,{x:tp.x,y:Math.max(26,tp.y-55)});
+      }
+    }
+    const from=new Map(this.currentPos);
+    const to=layout.pos;
+
+    const ease=(t)=> t<.5 ? 4*t*t*t : 1 - Math.pow(-2*t+2,3)/2;
+
+    const tick=(now)=>{
+      const t=clamp((now-start)/duration,0,1);
+      const e=ease(t);
+
+      const interp=new Map();
+      for(const [v,tp] of to.entries()){
+        const fp=from.get(v) || tp;
+        interp.set(v,{x:fp.x+(tp.x-fp.x)*e, y:fp.y+(tp.y-fp.y)*e});
+      }
+
+      this.draw(layout, interp, highlights);
+
+      if(t<1) this._raf=requestAnimationFrame(tick);
+      else this.currentPos=new Map(to);
+    };
+
+    this._raf=requestAnimationFrame(tick);
+  }
+
+  draw(layout, positions, highlights){
+    const visited=new Set(highlights.visited||[]);
+    const unbalanced=new Set(highlights.unbalanced||[]);
+    const rotation=new Set(highlights.rotation||[]);
+    const search=new Set(highlights.search||[]);
+
+    this.svg.innerHTML="";
+
+    // edges
+    for(const [a,b] of layout.edges){
+      const pa=positions.get(a), pb=positions.get(b);
+      if(!pa||!pb) continue;
+      const line=svgEl("line",{x1:pa.x,y1:pa.y,x2:pb.x,y2:pb.y,class:"edgeLine"});
+      if(rotation.has(a)||rotation.has(b)){
+        line.setAttribute("stroke","rgba(249,115,22,.55)");
+        line.setAttribute("stroke-width","2.8");
+      }
+      this.svg.appendChild(line);
+    }
+
+    // nodes
+    for(const v of layout.pos.keys()){
+      const p=positions.get(v);
+      if(!p) continue;
+
+      let fill="rgba(255,255,255,.08)";
+      let stroke="rgba(255,255,255,.18)";
+      let sw=2;
+
+      if(visited.has(v)){ fill="rgba(251,191,36,.18)"; stroke="rgba(251,191,36,.95)"; sw=3.2; }
+      if(rotation.has(v)){ fill="rgba(249,115,22,.16)"; stroke="rgba(249,115,22,.95)"; sw=3.2; }
+      if(search.has(v)){ fill="rgba(253,164,175,.18)"; stroke="rgba(253,164,175,.95)"; sw=3.2; }
+      if(unbalanced.has(v)){ fill="rgba(251,113,133,.18)"; stroke="rgba(251,113,133,.95)"; sw=3.6; }
+
+      const g=svgEl("g",{"data-v":v});
+      const c=svgEl("circle",{cx:p.x,cy:p.y,r:this.nodeR,fill,stroke,"stroke-width":sw,class:"nodeCircle"});
+      const t=svgEl("text",{x:p.x,y:p.y+1,class:"nodeText"});
+      t.textContent=String(v);
+
+      g.appendChild(c);
+      g.appendChild(t);
+
+      if(this.showLabels){
+        const bf=layout.bfMap.get(v) ?? 0;
+        const h=layout.heightMap.get(v) ?? 0;
+
+        const sub=svgEl("text",{x:p.x,y:p.y+33,class:"nodeSub"});
+        sub.textContent=`h=${h}  BF=${bf}`;
+        g.appendChild(sub);
+
+        const ok=(bf>=-1&&bf<=1);
+        const bc=svgEl("circle",{cx:p.x+20,cy:p.y-18,r:9,class:"badgeCircle",fill: ok ? "rgba(249,115,22,.92)" : "rgba(251,113,133,.92)"});
+        const bt=svgEl("text",{x:p.x+20,y:p.y-17,class:"badgeText"});
+        bt.textContent = ok ? "✓" : "!";
+        g.appendChild(bc); g.appendChild(bt);
+      }
+      this.svg.appendChild(g);
+    }
+  }
+}
+
+/* ===========================================================
+   UI / PLAYBACK / TIMELINE / INSPECTOR
+   =========================================================== */
+const $=(id)=>document.getElementById(id);
+
+const tree=new AVLTree();
+const renderer=new Renderer($("svg"));
+
+const val=$("val");
+const insertTile=$("insertTile");
+const deleteTile=$("deleteTile");
+const searchTile=$("searchTile");
+
+const prevBtn=$("prev");
+const nextBtn=$("next");
+const playBtn=$("play");
+const pauseBtn=$("pause");
+const resetBtn=$("reset");
+const clearSearchBtn=$("clearSearch");
+
+const speed=$("speed");
+const speedTxt=$("speedTxt");
+const labels=$("labels");
+
+const err=$("err");
+const status=$("status");
+const empty=$("empty");
+const msgHud=$("msgHud");
+
+const stepChip=$("stepChip");
+const opChip=$("opChip");
+
+const seek=$("seek");
+const seekTxt=$("seekTxt");
+const log=$("log");
+
+const inspNode=$("inspNode");
+const inspH=$("inspH");
+const inspBF=$("inspBF");
+const inspOk=$("inspOk");
+const inspRot=$("inspRot");
+
+let timeline=[];
+let idx=-1;
+let pinnedSearchValue=null;
+
+let playing=false;
+let timer=null;
+
+function setErr(text="Ready.", bad=false){
+  err.textContent=text;
+  err.classList.toggle("bad", !!bad);
+}
+
+function parseVal(){
+  const raw=val.value.trim();
+  if(!raw) return {ok:false, err:"Type a number first."};
+  if(!/^-?\d+$/.test(raw)) return {ok:false, err:"Integers only (e.g. -5, 0, 42)."};
+  const n=Number(raw);
+  if(!Number.isSafeInteger(n)) return {ok:false, err:"That number is too large. Use a smaller integer."};
+  return {ok:true, value:n};
+}
+
+function stop(){
+  playing=false;
+  playBtn.disabled=false;
+  pauseBtn.disabled=true;
+  if(timer) clearInterval(timer);
+  timer=null;
+}
+
+function start(){
+  if(!timeline.length) return;
+  if(idx>=timeline.length-1) idx=0;
+
+  playing=true;
+  playBtn.disabled=true;
+  pauseBtn.disabled=false;
+
+  const base=720;
+  const mult=Number(speed.value);
+  const interval=Math.max(170, base/mult);
+
+  if(timer) clearInterval(timer);
+  timer=setInterval(()=>{
+    if(idx<timeline.length-1){
+      idx++;
+      render();
+    } else stop();
+  }, interval);
+}
+
+/* Fix: jump to first step where tree actually changes so user sees result immediately */
+function firstDifferentTreeIndex(steps){
+  if(!steps.length) return -1;
+  const base=JSON.stringify(steps[0].tree);
+  for(let i=1;i<steps.length;i++){
+    if(JSON.stringify(steps[i].tree)!==base) return i;
+  }
+  return 0;
+}
+
+function loadSteps(steps){
+  stop();
+  timeline=steps||[];
+  idx = timeline.length ? firstDifferentTreeIndex(timeline) : -1;
+  render();
+}
+
+function escapeHtml(s){
+  return String(s)
+    .replaceAll("&","&amp;")
+    .replaceAll("<","&lt;")
+    .replaceAll(">","&gt;")
+    .replaceAll('"',"&quot;")
+    .replaceAll("'","&#039;");
+}
+
+function paintLog(){
+  log.innerHTML="";
+  for(let i=0;i<timeline.length;i++){
+    const s=timeline[i];
+    const div=document.createElement("div");
+    div.className="step"+(i===idx?" active":"");
+    div.innerHTML = `<b style="font-family:var(--mono)">${i+1}.</b> ${escapeHtml(s.message||"—")}`;
+    div.addEventListener("click", ()=>{
+      stop();
+      idx=i;
+      render();
+    });
+    log.appendChild(div);
+  }
+  const active=log.querySelector(".step.active");
+  if(active) active.scrollIntoView({block:"nearest"});
+}
+
+function updateChips(){
+  const total=timeline.length;
+  const cur=total?idx+1:0;
+  stepChip.innerHTML = `Step <strong>${cur}</strong> / <strong>${total}</strong>`;
+
+  const step=timeline[idx];
+  const op=step?.meta?.op;
+  const v=step?.meta?.value;
+  let label="No operation";
+  if(op==="insert") label=`Insert ${v}`;
+  if(op==="delete") label=`Delete ${v}`;
+  if(op==="search") label=`Search ${v}`;
+  opChip.textContent=label;
+
+  prevBtn.disabled=idx<=0;
+  nextBtn.disabled=idx>=timeline.length-1;
+  resetBtn.disabled=!timeline.length;
+
+  seek.max=Math.max(0,total-1);
+  seek.value=Math.max(0,idx);
+  seek.disabled=total<=1;
+  seekTxt.textContent = `${cur} / ${total}`;
+}
+
+function findNode(treeSnap,target){
+  if(!treeSnap) return null;
+  if(treeSnap.v===target) return treeSnap;
+  return findNode(treeSnap.l,target) || findNode(treeSnap.r,target);
+}
+function computeBF(node){
+  if(!node) return 0;
+  const lh=node.l ? (node.l.h ?? 0) : 0;
+  const rh=node.r ? (node.r.h ?? 0) : 0;
+  return lh-rh;
+}
+function updateInspector(step){
+  if(!step){
+    inspNode.textContent="—";
+    inspH.textContent="—";
+    inspBF.textContent="—";
+    inspOk.textContent="—";
+    inspRot.textContent="—";
+    return;
+  }
+  const visited=step.highlights?.visited||[];
+  const focus=visited.length?visited[visited.length-1]:null;
+
+  if(!focus){
+    inspNode.textContent="—";
+    inspH.textContent="—";
+    inspBF.textContent="—";
+    inspOk.textContent="—";
+  } else {
+    inspNode.textContent=String(focus);
+    const n=findNode(step.tree,focus);
+    const h=n?.h ?? "—";
+    const bf=computeBF(n);
+    inspH.textContent=String(h);
+    inspBF.textContent=String(bf);
+    const ok=(bf>=-1&&bf<=1);
+    inspOk.innerHTML = ok ? `<span class="okYes">Yes ✅</span>` : `<span class="okNo">No ⚠️</span>`;
+  }
+
+  const rot=step.highlights?.rotation||[];
+  inspRot.textContent = rot.length ? rot.join(", ") : "—";
+}
+
+function render(){
+  if(!timeline.length || idx<0){
+    renderer.render({tree:null, highlights:{}});
+    empty.style.display="grid";
+    status.textContent="Insert values to build an AVL tree. Each step checks balance and performs rotations when needed.";
+    msgHud.textContent="—";
+    log.innerHTML="";
+    updateInspector(null);
+    updateChips();
+    return;
+  }
+
+  empty.style.display="none";
+
+  const step=structuredClone(timeline[idx]);
+  if(pinnedSearchValue!=null){
+    step.highlights.search = Array.from(new Set([...(step.highlights.search||[]), pinnedSearchValue]));
+  }
+
+  renderer.render(step);
+  status.textContent = step.message || "—";
+  msgHud.textContent = step.message || "—";
+
+  paintLog();
+  updateInspector(step);
+  updateChips();
+}
+
+/* Actions */
+function doInsert(){
+  setErr("Ready.");
+  const p=parseVal();
+  if(!p.ok) return setErr(p.err,true);
+  pinnedSearchValue=null;
+  loadSteps(tree.genInsert(p.value));
+}
+function doDelete(){
+  setErr("Ready.");
+  const p=parseVal();
+  if(!p.ok) return setErr(p.err,true);
+  pinnedSearchValue=null;
+  loadSteps(tree.genDelete(p.value));
+}
+function doSearch(){
+  setErr("Ready.");
+  const p=parseVal();
+  if(!p.ok) return setErr(p.err,true);
+  loadSteps(tree.genSearch(p.value));
+  pinnedSearchValue = tree.contains(p.value) ? p.value : null;
+}
+
+insertTile.addEventListener("click", doInsert);
+deleteTile.addEventListener("click", doDelete);
+searchTile.addEventListener("click", doSearch);
+
+prevBtn.addEventListener("click", ()=>{ stop(); if(idx>0){ idx--; render(); }});
+nextBtn.addEventListener("click", ()=>{ stop(); if(idx<timeline.length-1){ idx++; render(); }});
+playBtn.addEventListener("click", start);
+pauseBtn.addEventListener("click", stop);
+
+resetBtn.addEventListener("click", ()=>{
+  stop();
+  timeline=[];
+  idx=-1;
+  pinnedSearchValue=null;
+  render();
+  setErr("Reset complete.");
+});
+
+clearSearchBtn.addEventListener("click", ()=>{
+  pinnedSearchValue=null;
+  render();
+  setErr("Cleared search highlight.");
+});
+
+speed.addEventListener("input", ()=>{
+  const mult=Number(speed.value);
+  speedTxt.textContent=`${mult.toFixed(2)}×`;
+  renderer.setSpeed(mult);
+  if(playing) start();
+});
+
+labels.addEventListener("change", ()=>{
+  renderer.setLabels(labels.checked);
+  render();
+});
+
+seek.addEventListener("input", ()=>{
+  stop();
+  idx=Number(seek.value);
+  render();
+});
+
+val.addEventListener("keydown",(e)=>{
+  if(e.key==="Enter"){ e.preventDefault(); doInsert(); }
+  if(e.key==="Delete"){ e.preventDefault(); doDelete(); }
+  if(e.key==="/"){ e.preventDefault(); doSearch(); }
+});
+
+/* Keyboard playback */
+window.addEventListener("keydown",(e)=>{
+  if(e.target && (e.target.tagName==="INPUT" || e.target.tagName==="TEXTAREA")) return;
+  if(e.key==="ArrowLeft"){ e.preventDefault(); prevBtn.click(); }
+  if(e.key==="ArrowRight"){ e.preventDefault(); nextBtn.click(); }
+  if(e.code==="Space"){
+    e.preventDefault();
+    if(playing) stop(); else start();
+  }
+});
+
+/* init */
+renderer.setSpeed(Number(speed.value));
+speedTxt.textContent=`${Number(speed.value).toFixed(2)}×`;
+render();
+</script>
+</body>
+</html>
